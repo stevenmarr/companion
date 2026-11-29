@@ -208,7 +208,6 @@ export const ButtonsPage = observer(function ButtonsPage() {
 				onButtonContextMenu={doButtonContextMenu}
 				gridZoomController={gridZoomController}
 				gridZoomValue={gridZoomValue}
-				onOpenControl={openEditor}
 			/>
 		</MyErrorBoundary>
 	)

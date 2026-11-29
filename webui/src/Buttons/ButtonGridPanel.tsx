@@ -27,7 +27,6 @@ import { GridButtonDragOverlay } from './GridButtonDragOverlay.js'
 import type { GridButtonModifiers } from './GridButtonPreview.js'
 import { locationsInRectangle } from './GridGeometry.js'
 import type { GridZoomController } from './GridZoom.js'
-import { StreamDeckPlusXlView } from './Hardware/StreamDeckPlusXl.js'
 
 interface ButtonsGridPanelProps {
 	pageNumber: number
@@ -37,7 +36,6 @@ interface ButtonsGridPanelProps {
 	gridZoomController: GridZoomController
 	contextMenuButton: ControlLocation | null
 	onButtonContextMenu: (location: ControlLocation, x: number, y: number) => void
-	onOpenControl?: (location: ControlLocation) => void
 }
 
 export const ButtonsGridPanel = observer(function ButtonsPage({
@@ -48,7 +46,6 @@ export const ButtonsGridPanel = observer(function ButtonsPage({
 	gridZoomController,
 	contextMenuButton,
 	onButtonContextMenu,
-	onOpenControl,
 }: ButtonsGridPanelProps) {
 	const { pages, userConfig } = useContext(RootAppStoreContext)
 	const { store, actions } = useButtonGridView()
@@ -211,9 +208,6 @@ export const ButtonsGridPanel = observer(function ButtonsPage({
 			<GridButtonDragOverlay />
 
 			<div className="button-grid-panel-content" style={contentStyle} ref={setContentElement}>
-				{pageSurfaceLayout?.id === 'streamdeck-plus-xl' && onOpenControl && (
-					<StreamDeckPlusXlView pageNumber={pageNumber} onOpen={onOpenControl} />
-				)}
 				{hasBeenInView && gridSize && (
 					<ButtonInfiniteGrid
 						ref={gridRef}

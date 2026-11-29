@@ -64,10 +64,10 @@ export const ConnectionPresets = observer(function ConnectionPresets({
 						Group{' '}
 						<select value={group} onChange={(e) => setGroup(e.target.value)}>
 							<option value="">all</option>
-							<option value="camera">camera</option>
-							<option value="high-res switcher">high-res switcher</option>
-							<option value="production switcher">production switcher</option>
-							<option value="other">other</option>
+							<option value="camera">Cameras</option>
+							<option value="high-res switcher">High-res switchers</option>
+							<option value="production switcher">Production switchers</option>
+							<option value="other">Other</option>
 						</select>
 					</label>
 				)}

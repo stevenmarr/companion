@@ -1,5 +1,4 @@
 import { createRequire } from 'node:module'
-import { nanoid } from 'nanoid'
 import z from 'zod'
 import { EntityModelType } from '@companion-app/shared/Model/EntityModel.js'
 import { InstanceVersionUpdatePolicy, ModuleInstanceType } from '@companion-app/shared/Model/Instance.js'
@@ -19,14 +18,6 @@ const { planProvision, templatesFromCatalog } = require('./provision.cjs') as {
 		hub: { host: string; port: number } | null
 	) => { create: PlannedConnection[]; error: string | null }
 	templatesFromCatalog: (catalog: { systems?: CatalogSystem[] } | null) => TemplatePage[]
-}
-const chords = require('./tourbox-chords.cjs') as {
-	applyEvent: (
-		state: ChordState,
-		slots: TourSlot[],
-		event: { kind?: string; control?: string; ticks?: number; held?: string[] }
-	) => { state: ChordState; run: TourSlot | null }
-	emptyState: () => ChordState
 }
 
 const CC_MODULE_IDS = ['pvllc-control-center', 'rs6-presets']
@@ -83,41 +74,6 @@ export interface HomeButton {
 	label: string
 }
 
-export interface TourSlot {
-	id: string
-	control: string
-	held: string[]
-	event: 'press' | 'release' | 'rotate-left' | 'rotate-right'
-	alsoFireOnTap: boolean
-	action: { connectionId: string; actionId: string; options: Record<string, unknown> } | null
-}
-
-interface ChordState {
-	downAt: Record<string, string[]>
-	fired: TourSlot[]
-}
-
-interface TourState {
-	slots: TourSlot[]
-	learn: boolean
-	selected: { control: string; held: string[]; event: string } | null
-}
-
-const slotSchema = z.object({
-	id: z.string().min(1).max(80).optional(),
-	control: z.string().min(1).max(40),
-	held: z.array(z.string().max(40)).max(4),
-	event: z.enum(['press', 'release', 'rotate-left', 'rotate-right']),
-	alsoFireOnTap: z.boolean().optional(),
-	action: z
-		.object({
-			connectionId: z.string().min(1),
-			actionId: z.string().min(1).max(80),
-			options: z.record(z.string(), z.unknown()).optional(),
-		})
-		.nullable(),
-})
-
 type JsonFetch = (
 	url: string,
 	init?: { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal }
@@ -156,13 +112,7 @@ export class ControlCenterDeskController {
 	readonly #controls: ControlsController | null
 	readonly #definitions: InstanceDefinitions | null
 	readonly #home: DataStoreTableView<Record<string, HomeButton>>
-	readonly #tour: DataStoreTableView<Record<string, TourState>>
 	readonly #fetch: JsonFetch
-	#chord: ChordState = chords.emptyState()
-	#seenLearn = ''
-	#seenMarks: string[] = []
-	#eventsPrimed = false
-	#timer: ReturnType<typeof setInterval> | null = null
 
 	constructor(
 		db: { getTableView<T extends Record<string, any>>(name: string): DataStoreTableView<T> },
@@ -177,12 +127,7 @@ export class ControlCenterDeskController {
 		this.#controls = controls ?? null
 		this.#definitions = definitions ?? null
 		this.#home = db.getTableView<Record<string, HomeButton>>('cc_home_buttons')
-		this.#tour = db.getTableView<Record<string, TourState>>('cc_tourbox')
 		this.#fetch = fetchImpl ?? (async (url, init) => fetch(url, init))
-		this.#timer = setInterval(() => {
-			void this.#pollTourBox()
-		}, 250)
-		if (typeof this.#timer.unref === 'function') this.#timer.unref()
 	}
 
 	createTrpcRouter() {
@@ -215,28 +160,6 @@ export class ControlCenterDeskController {
 			placeTemplate: publicProcedure
 				.input(z.object({ systemId: z.string().min(1).max(80) }))
 				.mutation(async ({ input }) => this.placeTemplate(input.systemId)),
-
-			tourboxAssign: publicProcedure.input(slotSchema).mutation(({ input }) => this.assignSlot(input)),
-
-			tourboxRemove: publicProcedure.input(z.object({ id: z.string().min(1) })).mutation(({ input }) => {
-				const state = this.#tourState()
-				state.slots = state.slots.filter((slot) => slot.id !== input.id)
-				this.#tour.set('state', state)
-				return state.slots
-			}),
-
-			tourboxLearn: publicProcedure.input(z.object({ learn: z.boolean() })).mutation(({ input }) => {
-				const state = this.#tourState()
-				state.learn = input.learn
-				if (!input.learn) state.selected = null
-				this.#tour.set('state', state)
-				return { learn: state.learn }
-			}),
-
-			exportBundle: publicProcedure.query(() => ({
-				home: Object.values(this.#home.all() || {}),
-				tourbox: this.#tourState().slots,
-			})),
 		})
 	}
 
@@ -312,10 +235,6 @@ export class ControlCenterDeskController {
 			buttonCount: number
 			surface: string
 		}[]
-		tourbox: { connected: boolean; state: string; product: string; port: string; error: string | null }
-		tourboxSlots: TourSlot[]
-		tourboxLearn: boolean
-		tourboxSelected: TourState['selected']
 	}> {
 		const hub = this.hub()
 		const home = Object.values(this.#home.all() || {})
@@ -327,10 +246,6 @@ export class ControlCenterDeskController {
 				systems: [],
 				home,
 				templates: [],
-				tourbox: { connected: false, state: 'off', product: '', port: '', error: null },
-				tourboxSlots: this.#tourState().slots,
-				tourboxLearn: this.#tourState().learn,
-				tourboxSelected: this.#tourState().selected,
 			}
 		}
 		let catalog: { systems?: CatalogSystem[] } | null = null
@@ -376,41 +291,12 @@ export class ControlCenterDeskController {
 					buttonCount: template.buttonCount,
 					surface: template.surface,
 				}))
-		const tour = this.#tourState()
-		let tourbox = { connected: false, state: 'off', product: 'TourBox', port: '', error: null as string | null }
-		if (!error) {
-			try {
-				const status = (await this.#call(hub, '/api/surfaces/tourbox')) as {
-					state?: string
-					product?: string
-					port?: string
-					error?: string | null
-					events?: { kind?: string; control?: string; held?: string[]; ticks?: number; at?: string }[]
-					device?: { product?: string } | null
-				}
-				const reported = status?.state || 'off'
-				tourbox = {
-					connected: reported === 'connected',
-					state: reported,
-					product: status?.device?.product || status?.product || 'TourBox',
-					port: status?.port || '',
-					error: status?.error || null,
-				}
-				if (tour.learn) this.#learnFrom(status?.events || [], tour)
-			} catch (e) {
-				tourbox.error = `Control Center is unreachable (${errorOf(e)}).`
-			}
-		}
 		return {
 			error,
 			hub: { id: hub.id, label: hub.label, url: hub.baseUrl },
 			systems,
 			home,
 			templates,
-			tourbox,
-			tourboxSlots: this.#tourState().slots,
-			tourboxLearn: this.#tourState().learn,
-			tourboxSelected: this.#tourState().selected,
 		}
 	}
 
@@ -499,110 +385,6 @@ export class ControlCenterDeskController {
 			addAction(cell.actionId, 'down')
 		}
 		return stamped
-	}
-
-	#tourState(): TourState {
-		const stored = this.#tour.get('state')
-		if (stored && Array.isArray(stored.slots)) {
-			return { slots: stored.slots, learn: !!stored.learn, selected: stored.selected || null }
-		}
-		return { slots: [], learn: false, selected: null }
-	}
-
-	assignSlot(input: z.infer<typeof slotSchema>): TourSlot {
-		const state = this.#tourState()
-		const slot: TourSlot = {
-			id: input.id || nanoid(10),
-			control: input.control.toLowerCase(),
-			held: input.held.map((item) => item.toLowerCase()),
-			event: input.event,
-			alsoFireOnTap: !!input.alsoFireOnTap,
-			action: input.action
-				? {
-						connectionId: input.action.connectionId,
-						actionId: input.action.actionId,
-						options: input.action.options || {},
-					}
-				: null,
-		}
-		const key = `${slot.control}|${slot.held.slice().sort().join('+')}|${slot.event}`
-		state.slots = state.slots.filter(
-			(row) => `${row.control}|${row.held.slice().sort().join('+')}|${row.event}` !== key && row.id !== slot.id
-		)
-		state.slots.push(slot)
-		state.selected = { control: slot.control, held: slot.held, event: slot.event }
-		this.#tour.set('state', state)
-		return slot
-	}
-
-	#learnFrom(
-		events: { kind?: string; control?: string; held?: string[]; ticks?: number; at?: string }[],
-		tour: TourState
-	): void {
-		const last = events[events.length - 1]
-		if (!last || !last.control) return
-		const mark = `${last.at || ''}|${last.kind}|${last.control}|${(last.held || []).join('+')}`
-		if (mark === this.#seenLearn) return
-		this.#seenLearn = mark
-		if (last.kind !== 'press' && last.kind !== 'turn' && last.kind !== 'release') return
-		const event =
-			last.kind === 'turn'
-				? Number(last.ticks) < 0
-					? 'rotate-left'
-					: 'rotate-right'
-				: last.kind === 'release'
-					? 'release'
-					: 'press'
-		tour.selected = {
-			control: String(last.control).toLowerCase(),
-			held: (last.held || []).map((item) => String(item).toLowerCase()).filter((item) => item !== last.control),
-			event,
-		}
-		this.#tour.set('state', tour)
-	}
-
-	#remember(ev: { at?: string; kind?: string; control?: string; ticks?: number; held?: string[] }): void {
-		const mark = `${ev.at || ''}|${ev.kind}|${ev.control}|${ev.ticks || 0}|${(ev.held || []).join('+')}`
-		this.#seenMarks.push(mark)
-		if (this.#seenMarks.length > 200) this.#seenMarks.splice(0, this.#seenMarks.length - 200)
-	}
-
-	async #pollTourBox(): Promise<void> {
-		const slots = this.#tourState().slots.filter((slot) => slot.action)
-		if (!slots.length) return
-		const hub = this.hub()
-		if (!hub) return
-		let body: { events?: { kind?: string; control?: string; ticks?: number; held?: string[]; at?: string }[] }
-		try {
-			body = (await this.#call(hub, '/api/surfaces/tourbox/events')) as typeof body
-		} catch {
-			return
-		}
-		const events = body?.events || []
-		if (!this.#eventsPrimed) {
-			for (const ev of events) this.#remember(ev)
-			this.#eventsPrimed = true
-			return
-		}
-		for (const last of events) {
-			const mark = `${last.at || ''}|${last.kind}|${last.control}|${last.ticks || 0}|${(last.held || []).join('+')}`
-			if (this.#seenMarks.includes(mark)) continue
-			this.#remember(last)
-			const step = chords.applyEvent(this.#chord, slots, last)
-			this.#chord = step.state
-			if (!step.run?.action) continue
-			const row = this.existingRows().find((item) => item.id === step.run?.action?.connectionId)
-			if (!row?.system) continue
-			try {
-				await this.#call(
-					hub,
-					`/api/core/catalog/${encodeURIComponent(row.system)}/${encodeURIComponent(step.run.action.actionId)}`,
-					{ method: 'POST', body: step.run.action.options || {} }
-				)
-			} catch (e) {
-				this.#logger.warn(`TourBox ${step.run.control}: ${errorOf(e)}`)
-			}
-		}
 	}
 
 	async #call(hub: { baseUrl: string }, path: string, init?: { method?: string; body?: unknown }): Promise<unknown> {

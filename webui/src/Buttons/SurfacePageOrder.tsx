@@ -9,7 +9,9 @@ import { RootAppStoreContext } from '~/Stores/RootAppStore.js'
 /** Pick a live surface and reorder the pages that surface steps through. */
 export const SurfacePageOrder = observer(function SurfacePageOrder(): React.JSX.Element {
 	const { surfaces, pages } = useContext(RootAppStoreContext)
-	const devices = Array.from(surfaces.store.values())
+	const devices = Array.from(surfaces.store.values()).filter((device) =>
+		device.surfaces.some((surface) => surface.isConnected)
+	)
 	const [groupId, setGroupId] = useState<string>('')
 	const [order, setOrder] = useState<string[]>([])
 	const [config, setConfig] = useState<SurfaceGroupConfig | null>(null)
@@ -49,6 +51,7 @@ export const SurfacePageOrder = observer(function SurfacePageOrder(): React.JSX.
 		<div className="mt-3">
 			<h5>Surface page order</h5>
 			<p>Choose a live surface. Reordering updates the pages that surface steps through.</p>
+			{devices.length === 0 && <p>No live control surface.</p>}
 			<select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
 				<option value="">Surface</option>
 				{devices.map((device) => (

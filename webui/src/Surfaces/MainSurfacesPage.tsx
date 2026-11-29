@@ -7,7 +7,6 @@ import { useCallback, useRef, useState } from 'react'
 import { StaticAlert } from '~/Components/Alert'
 import { Button, ButtonGroup } from '~/Components/Button'
 import { Callout } from '~/Components/Callout'
-import { TourBoxPanel } from '~/ControlCenter/TourBoxPanel.js'
 import { useTwoPanelMode } from '~/Hooks/useLayoutMode'
 import { useShowSecondaryPanel } from '~/Hooks/useShowSecondaryPanel'
 import { ContextHelpButton } from '~/Layout/PanelIcons'
@@ -121,7 +120,6 @@ export const MainSurfacesPage = observer(function MainSurfacesPage(): React.JSX.
 					)}
 
 					<UdevRulesAlert />
-					<TourBoxPanel />
 
 					<ButtonGroup>
 						<Button color="warning" size="sm" onClick={refreshUSB}>
