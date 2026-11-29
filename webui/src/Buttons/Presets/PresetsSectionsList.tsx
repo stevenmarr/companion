@@ -20,12 +20,15 @@ interface PresetsSectionsListProps {
 	connectionInfo: ClientConnectionConfig | undefined
 	selectedConnectionId: string
 	clearSelectedConnectionId: () => void
+	/** When set, only sections whose name contains this text. Empty shows every group. */
+	sectionFilter?: string
 }
 export const PresetsSectionsList = observer(function PresetsCategoryList({
 	presets,
 	connectionInfo,
 	selectedConnectionId,
 	clearSelectedConnectionId,
+	sectionFilter,
 }: Readonly<PresetsSectionsListProps>): React.JSX.Element {
 	const [searchQuery, setSearchQuery] = useState('')
 
@@ -42,8 +45,9 @@ export const PresetsSectionsList = observer(function PresetsCategoryList({
 		() =>
 			Object.values(presets?.sections || {})
 				.filter((p) => !!p)
+				.filter((p) => !sectionFilter || p.name.toLowerCase().includes(sectionFilter.toLowerCase()))
 				.sort((a, b) => a.order - b.order),
-		[presets]
+		[presets, sectionFilter]
 	)
 
 	// Filter sections and groups based on search query

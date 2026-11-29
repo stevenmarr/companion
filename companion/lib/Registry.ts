@@ -7,6 +7,7 @@ import type { PackageJson } from 'type-fest'
 import { CreatePageControlId, ParseControlId } from '@companion-app/shared/ControlId.js'
 import type { ModuleInstanceType } from '@companion-app/shared/Model/Instance.js'
 import { CloudController } from './Cloud/Controller.js'
+import { ControlCenterDeskController } from './ControlCenter/DeskController.js'
 import { ActionRunner } from './Controls/ActionRunner.js'
 import { ButtonFavoriteController } from './Controls/ButtonFavoriteController.js'
 import type { ControlCommonEvents } from './Controls/ControlDependencies.js'
@@ -124,6 +125,7 @@ export class Registry {
 	 */
 	readonly pageClasses: PageClassController
 	readonly controlCenterPages: ControlCenterPagesController
+	readonly controlCenterDesk: ControlCenterDeskController
 
 	/**
 	 * Saved buttons that can be dropped from the presets list.
@@ -353,6 +355,13 @@ export class Registry {
 			this.instance,
 			this.page,
 			this.importExport
+		)
+		this.controlCenterDesk = new ControlCenterDeskController(
+			this.db,
+			this.instance,
+			this.page,
+			this.controls,
+			this.instance.definitions
 		)
 
 		this.buttonFavorites = new ButtonFavoriteController(

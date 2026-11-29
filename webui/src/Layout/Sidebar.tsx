@@ -412,8 +412,14 @@ export const MySidebar = memo(function MySidebar() {
 						notifications={ConnectionsTabNotifyIcon}
 						path="/connections"
 					/>
+					<SidebarMenuItem
+						name="Control Center connections"
+						icon={faTowerBroadcast}
+						path="/control-center-connections"
+					/>
 					<SidebarMenuItem name="Buttons" icon={faTableCells} path="/buttons" />
 					<SidebarMenuItem name="Pages" icon={faLayerGroup} path="/pages" />
+					<SidebarMenuItem name="template pages" icon={faTableCells} path="/template-pages" />
 					{/* PV fork: pages Control Center outputs (PTZ, ATEM, HOME, CONSOLE, library, User pages) */}
 					<SidebarMenuItem name="Control Center pages" icon={faTowerBroadcast} path="/control-center-pages" />
 					<SidebarMenuItemGroup

@@ -208,6 +208,7 @@ export const ButtonsPage = observer(function ButtonsPage() {
 				onButtonContextMenu={doButtonContextMenu}
 				gridZoomController={gridZoomController}
 				gridZoomValue={gridZoomValue}
+				onOpenControl={openEditor}
 			/>
 		</MyErrorBoundary>
 	)
@@ -254,7 +255,13 @@ export const ButtonsPage = observer(function ButtonsPage() {
 									<FontAwesomeIcon icon={faDollarSign} /> Page Variables
 								</TabArea.Tab>
 								<TabArea.Tab value="presets">
-									<FontAwesomeIcon icon={faGift} /> Presets
+									<FontAwesomeIcon icon={faGift} /> Companion presets
+								</TabArea.Tab>
+								<TabArea.Tab value="cc-presets">
+									<FontAwesomeIcon icon={faGift} /> Control Center presets
+								</TabArea.Tab>
+								<TabArea.Tab value="template-pages">
+									<FontAwesomeIcon icon={faLayerGroup} /> template pages
 								</TabArea.Tab>
 								<TabArea.Tab value="action-recorder">
 									<FontAwesomeIcon icon={faVideoCamera} /> Recorder
@@ -288,6 +295,22 @@ export const ButtonsPage = observer(function ButtonsPage() {
 							<TabArea.Panel value="presets">
 								<MyErrorBoundary>
 									<ConnectionPresets resetToken={tabResetToken} />
+								</MyErrorBoundary>
+							</TabArea.Panel>
+							<TabArea.Panel value="cc-presets">
+								<MyErrorBoundary>
+									<ConnectionPresets
+										resetToken={tabResetToken}
+										onlyModuleIds={['pvllc-control-center', 'rs6-presets']}
+									/>
+								</MyErrorBoundary>
+							</TabArea.Panel>
+							<TabArea.Panel value="template-pages">
+								<MyErrorBoundary>
+									<p>
+										<a href="/template-pages">template pages</a> holds the Stream Deck + XL sets built from Control
+										Center actions.
+									</p>
 								</MyErrorBoundary>
 							</TabArea.Panel>
 							<TabArea.Panel value="action-recorder" className="pt-0">
