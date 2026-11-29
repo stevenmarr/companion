@@ -79,17 +79,20 @@ const PresetGroupHeader = memo(function PresetGroupHeader({
 interface PresetsConnectionListProps {
 	presetsDefinitionsStore: PresetDefinitionsStore
 	setConnectionId: (connectionId: string) => void
+	onlyModuleIds?: string[]
 }
 export const PresetsConnectionList = observer(function PresetsConnectionList({
 	presetsDefinitionsStore,
 	setConnectionId,
+	onlyModuleIds,
 }: PresetsConnectionListProps) {
 	const filterConnection = useCallback(
-		(connectionId: string, _connectionInfo: ClientConnectionConfig) => {
+		(connectionId: string, connectionInfo: ClientConnectionConfig) => {
+			if (onlyModuleIds && !onlyModuleIds.includes(connectionInfo.moduleId)) return false
 			const presets = presetsDefinitionsStore.presets.get(connectionId)
 			return !!presets && Object.keys(presets.sections).length > 0
 		},
-		[presetsDefinitionsStore.presets]
+		[presetsDefinitionsStore.presets, onlyModuleIds]
 	)
 
 	const { nodes, ungroupedLeaves, allNodeIds } = useConnectionLeafTree(filterConnection)

@@ -201,6 +201,7 @@ export function createTrpcRouter(registry: Registry) {
 		pages: registry.page.createTrpcRouter(),
 		pageClasses: registry.pageClasses.createTrpcRouter(),
 		controlCenterPages: registry.controlCenterPages.createTrpcRouter(),
+		controlCenterDesk: registry.controlCenterDesk.createTrpcRouter(),
 		buttonFavorites: registry.buttonFavorites.createTrpcRouter(),
 		importExport: registry.importExport.createTrpcRouter(),
 		logs: LogController.createTrpcRouter(),

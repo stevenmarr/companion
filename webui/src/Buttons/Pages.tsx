@@ -17,6 +17,7 @@ import { RootAppStoreContext } from '~/Stores/RootAppStore.js'
 import { ControlCenterPagesSection } from './ControlCenterPages.js'
 import { EditPagePropertiesModal, type EditPagePropertiesModalRef } from './EditPageProperties.js'
 import { PageClassesSection } from './PageClasses.js'
+import { SurfacePageOrder } from './SurfacePageOrder.js'
 
 interface PagesListProps {
 	pageNumber: number
@@ -240,6 +241,7 @@ export const PagesList = observer(function PagesList({ pageNumber, setPageNumber
 							/>
 						))}
 					</div>
+					<SurfacePageOrder />
 					<PageClassesSection pageNumber={pageNumber} setPageNumber={setPageNumber} />
 					<ControlCenterPagesSection pageNumber={pageNumber} setPageNumber={setPageNumber} />
 				</Grid.Col>

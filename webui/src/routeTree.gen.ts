@@ -27,6 +27,9 @@ import { Route as AppButtonsRouteImport } from './routes/_app/buttons.tsx'
 import { Route as AppCloudRouteImport } from './routes/_app/cloud.tsx'
 import { Route as AppConnectionsRouteImport } from './routes/_app/connections.tsx'
 import { Route as AppControlCenterPagesRouteImport } from './routes/_app/control-center-pages.tsx'
+import { Route as AppControlCenterConnectionsRouteImport } from './routes/_app/control-center-connections.tsx'
+import { Route as AppHomeRouteImport } from './routes/_app/home.tsx'
+import { Route as AppTemplatePagesRouteImport } from './routes/_app/template-pages.tsx'
 import { Route as AppImageLibraryRouteImport } from './routes/_app/image-library.tsx'
 import { Route as AppImportExportRouteImport } from './routes/_app/import-export.tsx'
 import { Route as AppLogRouteImport } from './routes/_app/log.tsx'
@@ -161,6 +164,21 @@ const AppConnectionsRoute = AppConnectionsRouteImport.update({
 const AppControlCenterPagesRoute = AppControlCenterPagesRouteImport.update({
   id: '/control-center-pages',
   path: '/control-center-pages',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppControlCenterConnectionsRoute = AppControlCenterConnectionsRouteImport.update({
+  id: '/control-center-connections',
+  path: '/control-center-connections',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatePagesRoute = AppTemplatePagesRouteImport.update({
+  id: '/template-pages',
+  path: '/template-pages',
   getParentRoute: () => AppRoute,
 } as any)
 const AppImageLibraryRoute = AppImageLibraryRouteImport.update({
@@ -457,6 +475,9 @@ export interface FileRoutesByFullPath {
   '/cloud': typeof AppCloudRoute
   '/connections': typeof AppConnectionsRouteWithChildren
   '/control-center-pages': typeof AppControlCenterPagesRoute
+  '/control-center-connections': typeof AppControlCenterConnectionsRoute
+  '/home': typeof AppHomeRoute
+  '/template-pages': typeof AppTemplatePagesRoute
   '/image-library': typeof AppImageLibraryRouteWithChildren
   '/import-export': typeof AppImportExportRoute
   '/log': typeof AppLogRoute
@@ -523,6 +544,9 @@ export interface FileRoutesByTo {
   '/buttons': typeof AppButtonsRouteWithChildren
   '/cloud': typeof AppCloudRoute
   '/control-center-pages': typeof AppControlCenterPagesRoute
+  '/control-center-connections': typeof AppControlCenterConnectionsRoute
+  '/home': typeof AppHomeRoute
+  '/template-pages': typeof AppTemplatePagesRoute
   '/import-export': typeof AppImportExportRoute
   '/log': typeof AppLogRoute
   '/pages': typeof AppPagesRoute
@@ -585,6 +609,9 @@ export interface FileRoutesById {
   '/_app/cloud': typeof AppCloudRoute
   '/_app/connections': typeof AppConnectionsRouteWithChildren
   '/_app/control-center-pages': typeof AppControlCenterPagesRoute
+  '/_app/control-center-connections': typeof AppControlCenterConnectionsRoute
+  '/_app/home': typeof AppHomeRoute
+  '/_app/template-pages': typeof AppTemplatePagesRoute
   '/_app/image-library': typeof AppImageLibraryRouteWithChildren
   '/_app/import-export': typeof AppImportExportRoute
   '/_app/log': typeof AppLogRoute
@@ -656,6 +683,9 @@ export interface FileRouteTypes {
     | '/cloud'
     | '/connections'
     | '/control-center-pages'
+    | '/control-center-connections'
+    | '/home'
+    | '/template-pages'
     | '/image-library'
     | '/import-export'
     | '/log'
@@ -722,6 +752,9 @@ export interface FileRouteTypes {
     | '/buttons'
     | '/cloud'
     | '/control-center-pages'
+    | '/control-center-connections'
+    | '/home'
+    | '/template-pages'
     | '/import-export'
     | '/log'
     | '/pages'
@@ -783,6 +816,9 @@ export interface FileRouteTypes {
     | '/_app/cloud'
     | '/_app/connections'
     | '/_app/control-center-pages'
+    | '/_app/control-center-connections'
+    | '/_app/home'
+    | '/_app/template-pages'
     | '/_app/image-library'
     | '/_app/import-export'
     | '/_app/log'
@@ -966,6 +1002,27 @@ declare module '@tanstack/react-router' {
       path: '/control-center-pages'
       fullPath: '/control-center-pages'
       preLoaderRoute: typeof AppControlCenterPagesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/control-center-connections': {
+      id: '/_app/control-center-connections'
+      path: '/control-center-connections'
+      fullPath: '/control-center-connections'
+      preLoaderRoute: typeof AppControlCenterConnectionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/template-pages': {
+      id: '/_app/template-pages'
+      path: '/template-pages'
+      fullPath: '/template-pages'
+      preLoaderRoute: typeof AppTemplatePagesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/image-library': {
@@ -1488,6 +1545,9 @@ interface AppRouteChildren {
   AppCloudRoute: typeof AppCloudRoute
   AppConnectionsRoute: typeof AppConnectionsRouteWithChildren
   AppControlCenterPagesRoute: typeof AppControlCenterPagesRoute
+  AppControlCenterConnectionsRoute: typeof AppControlCenterConnectionsRoute
+  AppHomeRoute: typeof AppHomeRoute
+  AppTemplatePagesRoute: typeof AppTemplatePagesRoute
   AppImageLibraryRoute: typeof AppImageLibraryRouteWithChildren
   AppImportExportRoute: typeof AppImportExportRoute
   AppLogRoute: typeof AppLogRoute
@@ -1516,6 +1576,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppCloudRoute: AppCloudRoute,
   AppConnectionsRoute: AppConnectionsRouteWithChildren,
   AppControlCenterPagesRoute: AppControlCenterPagesRoute,
+  AppControlCenterConnectionsRoute: AppControlCenterConnectionsRoute,
+  AppHomeRoute: AppHomeRoute,
+  AppTemplatePagesRoute: AppTemplatePagesRoute,
   AppImageLibraryRoute: AppImageLibraryRouteWithChildren,
   AppImportExportRoute: AppImportExportRoute,
   AppLogRoute: AppLogRoute,
